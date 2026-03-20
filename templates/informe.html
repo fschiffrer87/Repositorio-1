@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Informe Económico Diario – {{ fecha }}</title>
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+  />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --azul-bcra: #003f8a;
+      --azul-claro: #e8f0fb;
+      --verde: #1a7a4a;
+      --rojo: #c0392b;
+      --gris-suave: #f5f7fa;
+    }
+
+    body {
+      font-family: "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      background: var(--gris-suave);
+      color: #222;
+      font-size: 0.93rem;
+    }
+
+    /* ── Encabezado ── */
+    .header-banner {
+      background: linear-gradient(135deg, var(--azul-bcra) 0%, #0062cc 100%);
+      color: white;
+      padding: 2rem 2.5rem 1.5rem;
+    }
+    .header-banner h1 { font-size: 1.7rem; font-weight: 700; margin-bottom: 0.2rem; }
+    .header-banner .subtitle { opacity: 0.8; font-size: 0.95rem; }
+    .badge-fecha {
+      background: rgba(255,255,255,0.2);
+      border-radius: 20px;
+      padding: 0.3rem 0.9rem;
+      font-size: 0.85rem;
+      display: inline-block;
+      margin-top: 0.5rem;
+    }
+
+    /* ── Tarjetas de indicadores ── */
+    .card { border: none; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+    .card-header {
+      background: var(--azul-bcra);
+      color: white;
+      font-weight: 600;
+      border-radius: 12px 12px 0 0 !important;
+      font-size: 0.9rem;
+      padding: 0.6rem 1rem;
+    }
+
+    .kpi-card {
+      background: white;
+      border-radius: 12px;
+      padding: 1.1rem 1.3rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+      height: 100%;
+    }
+    .kpi-label { font-size: 0.75rem; color: #666; text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-value { font-size: 1.5rem; font-weight: 700; color: var(--azul-bcra); line-height: 1.2; }
+    .kpi-sub   { font-size: 0.78rem; color: #888; margin-top: 0.2rem; }
+
+    .badge-brecha {
+      font-size: 0.75rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 30px;
+      font-weight: 600;
+    }
+    .brecha-alta  { background: #fce8e8; color: var(--rojo); }
+    .brecha-media { background: #fff3e0; color: #b36a00; }
+    .brecha-baja  { background: #e8f5e9; color: var(--verde); }
+
+    /* ── Tabla de tasas ── */
+    .table th { background: var(--azul-claro); color: var(--azul-bcra); font-size: 0.82rem; }
+    .table td { font-size: 0.88rem; vertical-align: middle; }
+    .tasa-valor { font-weight: 700; color: var(--azul-bcra); }
+
+    /* ── Banda cambiaria ── */
+    .banda-bar-container {
+      position: relative;
+      height: 40px;
+      background: linear-gradient(90deg, #e8f5e9 0%, #fff9c4 50%, #fce8e8 100%);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .banda-marker {
+      position: absolute;
+      top: 0;
+      width: 3px;
+      height: 100%;
+      background: var(--azul-bcra);
+      border-radius: 2px;
+    }
+    .banda-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: #555;
+      margin-top: 4px;
+    }
+
+    /* ── Análisis narrativo ── */
+    .narrative-section {
+      background: white;
+      border-radius: 12px;
+      padding: 1.5rem 2rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+      border-left: 4px solid var(--azul-bcra);
+    }
+    .narrative-section h5 {
+      color: var(--azul-bcra);
+      font-weight: 700;
+      margin-bottom: 1rem;
+    }
+    .narrative-section p { line-height: 1.7; color: #333; }
+    .ai-badge {
+      font-size: 0.7rem;
+      background: #e8f0fb;
+      color: var(--azul-bcra);
+      border-radius: 4px;
+      padding: 0.15rem 0.5rem;
+      margin-left: 0.5rem;
+      font-weight: 600;
+    }
+
+    /* ── Gráfico ── */
+    .chart-container { position: relative; height: 240px; }
+
+    /* ── Footer ── */
+    footer {
+      font-size: 0.75rem;
+      color: #888;
+      text-align: center;
+      padding: 1.5rem;
+      margin-top: 2rem;
+    }
+
+    /* ── Utilidades ── */
+    .section-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--azul-bcra);
+      border-bottom: 2px solid var(--azul-claro);
+      padding-bottom: 0.4rem;
+      margin-bottom: 1rem;
+    }
+    .text-sube   { color: var(--verde); font-weight: 600; }
+    .text-baja   { color: var(--rojo); font-weight: 600; }
+    .text-neutral { color: #888; }
+    .na          { color: #bbb; font-style: italic; }
+  </style>
+</head>
+<body>
+
+<!-- ── Encabezado ─────────────────────────────────────────────────────────── -->
+<div class="header-banner">
+  <div class="container-fluid px-0">
+    <h1>📊 Informe Económico Diario</h1>
+    <div class="subtitle">República Argentina · Indicadores Monetarios y Cambiarios</div>
+    <div class="badge-fecha">📅 {{ fecha_larga }}</div>
+  </div>
+</div>
+
+<div class="container-fluid px-4 py-4">
+
+  <!-- ── KPI: Tipos de cambio destacados ─────────────────────────────────── -->
+  <h6 class="section-title">💵 Tipos de Cambio Principales</h6>
+  <div class="row g-3 mb-4">
+
+    {% for nombre_key, label, icono in [
+        ("oficial",    "Dólar Oficial",    "🏦"),
+        ("blue",       "Dólar Blue",       "💹"),
+        ("bolsa",      "Dólar MEP/Bolsa",  "📈"),
+        ("contadoconliqui", "Dólar CCL",   "🔄"),
+        ("mayorista",  "Dólar Mayorista",  "🏪"),
+        ("tarjeta",    "Dólar Tarjeta",    "💳"),
+    ] %}
+    {% set d = dolares.get(nombre_key, {}) %}
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="kpi-card">
+        <div class="kpi-label">{{ icono }} {{ label }}</div>
+        {% if d %}
+          <div class="kpi-value">
+            ${{ "{:,.0f}".format(d.venta) if d.venta else "—" }}
+          </div>
+          <div class="kpi-sub">
+            Compra: ${{ "{:,.0f}".format(d.compra) if d.compra else "—" }}
+          </div>
+          {% if d.variacion is not none and d.variacion != 0 %}
+            <div class="kpi-sub {% if d.variacion > 0 %}text-sube{% else %}text-baja{% endif %}">
+              {{ "▲" if d.variacion > 0 else "▼" }} {{ "{:+.1f}%".format(d.variacion) }}
+            </div>
+          {% endif %}
+          {% if brechas.get(nombre_key) is not none %}
+            {% set b = brechas[nombre_key] %}
+            <span class="badge-brecha {% if b > 50 %}brecha-alta{% elif b > 20 %}brecha-media{% else %}brecha-baja{% endif %}">
+              Brecha {{ "{:+.1f}%".format(b) }}
+            </span>
+          {% endif %}
+        {% else %}
+          <div class="kpi-value na">N/D</div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+
+  </div>
+
+  <div class="row g-4 mb-4">
+
+    <!-- ── Banda cambiaria ──────────────────────────────────────────────── -->
+    <div class="col-12 col-lg-6">
+      <div class="card h-100">
+        <div class="card-header">🎯 Banda Cambiaria BCRA</div>
+        <div class="card-body">
+          {% set b = bandas %}
+          {% if b %}
+            <div class="row g-2 mb-3">
+              <div class="col-4 text-center">
+                <div class="kpi-label">Límite inferior</div>
+                <div class="fw-bold text-success">${{ "{:,.0f}".format(b.banda_inferior) }}</div>
+              </div>
+              <div class="col-4 text-center">
+                <div class="kpi-label">TC Referencia</div>
+                <div class="fw-bold" style="color:var(--azul-bcra)">
+                  {% if b.tc_referencia %}
+                    ${{ "{:,.0f}".format(b.tc_referencia) }}
+                  {% else %}
+                    <span class="na">N/D</span>
+                  {% endif %}
+                </div>
+              </div>
+              <div class="col-4 text-center">
+                <div class="kpi-label">Límite superior</div>
+                <div class="fw-bold text-danger">${{ "{:,.0f}".format(b.banda_superior) }}</div>
+              </div>
+            </div>
+
+            {% if b.posicion_en_banda_pct is defined %}
+              <div class="mb-1 d-flex justify-content-between" style="font-size:0.78rem;color:#555">
+                <span>Posición en banda</span>
+                <span><strong>{{ b.posicion_en_banda_pct }}%</strong></span>
+              </div>
+              <div class="banda-bar-container mb-1">
+                <div class="banda-marker" style="left:{{ b.posicion_en_banda_pct }}%"></div>
+              </div>
+              <div class="banda-labels">
+                <span>Inferior</span>
+                <span>Superior</span>
+              </div>
+            {% endif %}
+
+            <div class="mt-3 text-muted" style="font-size:0.78rem">
+              Amplitud: ${{ "{:,.0f}".format(b.amplitud_banda) }} ·
+              Ajuste mensual: {{ b.crecimiento_mensual_pct }}% ·
+              Vigente desde {{ b.fecha_inicio_esquema }}
+            </div>
+          {% else %}
+            <div class="na">Datos no disponibles</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Reservas y Base Monetaria ────────────────────────────────────── -->
+    <div class="col-12 col-lg-6">
+      <div class="card h-100">
+        <div class="card-header">🏛️ Magnitudes Monetarias</div>
+        <div class="card-body">
+          <div class="row g-3">
+
+            <div class="col-6">
+              <div class="kpi-label">🌐 Reservas Int.</div>
+              {% if reservas.valor_actual %}
+                <div class="kpi-value" style="font-size:1.2rem">
+                  USD {{ "{:,.0f}".format(reservas.valor_actual) }} MM
+                </div>
+                <div class="kpi-sub">al {{ reservas.fecha }}</div>
+              {% else %}
+                <div class="kpi-value na">N/D</div>
+              {% endif %}
+            </div>
+
+            <div class="col-6">
+              <div class="kpi-label">🖨️ Base Monetaria</div>
+              {% if base_monetaria.valor_actual %}
+                <div class="kpi-value" style="font-size:1.2rem">
+                  ${{ "{:,.0f}".format(base_monetaria.valor_actual) }} MM
+                </div>
+                <div class="kpi-sub">al {{ base_monetaria.fecha }}</div>
+              {% else %}
+                <div class="kpi-value na">N/D</div>
+              {% endif %}
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── Tasas de interés ───────────────────────────────────────────────── -->
+  <h6 class="section-title">📉 Tasas de Interés</h6>
+  <div class="card mb-4">
+    <div class="card-body p-0">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th class="ps-3">Indicador</th>
+            <th class="text-end">TNA (%)</th>
+            <th class="text-end pe-3">Fecha</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% set tasa_labels = {
+              "politica_monetaria":   "Tasa de Política Monetaria (BCRA)",
+              "pases_activos_1d":     "Pases Activos a 1 día",
+              "pases_pasivos_1d":     "Pases Pasivos a 1 día",
+              "badlar_privados":      "BADLAR Privados (plazo fijo)",
+              "prestamos_personales": "Préstamos Personales",
+          } %}
+          {% for key, label in tasa_labels.items() %}
+            {% if tasas.get(key) %}
+              {% set t = tasas[key] %}
+              <tr>
+                <td class="ps-3">{{ label }}</td>
+                <td class="text-end">
+                  <span class="tasa-valor">
+                    {{ "{:,.2f}".format(t.valor_actual) if t.valor_actual else "—" }}%
+                  </span>
+                </td>
+                <td class="text-end pe-3 text-muted" style="font-size:0.8rem">
+                  {{ t.fecha or "—" }}
+                </td>
+              </tr>
+            {% endif %}
+          {% endfor %}
+          {% if not tasas %}
+            <tr><td colspan="3" class="text-center na py-3">Sin datos de tasas disponibles</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── Gráfico histórico del TC ──────────────────────────────────────── -->
+  {% if tc_historico %}
+  <h6 class="section-title">📈 Evolución del Tipo de Cambio Oficial (últimos 30 días)</h6>
+  <div class="card mb-4">
+    <div class="card-body">
+      <div class="chart-container">
+        <canvas id="tcChart"></canvas>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ── Análisis narrativo (Claude AI) ────────────────────────────────── -->
+  {% if narrativa %}
+  <h6 class="section-title">🤖 Análisis Económico del Día <span class="ai-badge">Claude AI</span></h6>
+  <div class="narrative-section mb-4">
+    {{ narrativa | replace('\n', '<br>') | safe }}
+  </div>
+  {% endif %}
+
+  <!-- ── Pie de página ─────────────────────────────────────────────────── -->
+  <footer>
+    <p>
+      Fuentes: BCRA (api.bcra.gob.ar) · DolarAPI (dolarapi.com) · Bluelytics (bluelytics.com.ar)<br>
+      Análisis narrativo generado con <strong>{{ modelo_claude }}</strong> · Generado el {{ fecha_generacion }}
+    </p>
+    <p>Este informe es de carácter informativo. No constituye asesoramiento financiero.</p>
+  </footer>
+
+</div><!-- /container -->
+
+{% if tc_historico %}
+<script>
+const tcData = {{ tc_historico_json | safe }};
+const ctx = document.getElementById('tcChart').getContext('2d');
+new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: tcData.map(d => d.fecha),
+    datasets: [{
+      label: 'TC Oficial Minorista ($/USD)',
+      data: tcData.map(d => d.valor),
+      borderColor: '#003f8a',
+      backgroundColor: 'rgba(0,63,138,0.08)',
+      borderWidth: 2,
+      pointRadius: 2,
+      tension: 0.3,
+      fill: true,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: ctx => `$${ctx.parsed.y.toLocaleString('es-AR', {minimumFractionDigits: 2})}`
+        }
+      }
+    },
+    scales: {
+      y: {
+        ticks: {
+          callback: v => `$${v.toLocaleString('es-AR')}`
+        }
+      }
+    }
+  }
+});
+</script>
+{% endif %}
+
+</body>
+</html>
