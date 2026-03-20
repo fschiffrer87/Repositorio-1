@@ -127,6 +127,8 @@ INSTRUCCIONES:
 - Usa un tono informativo y objetivo, sin recomendaciones de inversión.
 - No uses bullets ni listas, solo párrafos fluidos.
 - Máximo 350 palabras.
+
+Redactá el análisis a continuación, comenzando directamente con el primer párrafo sin título ni encabezado:
 """
 
 
